@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Regional demand and supply · Manufacturing surveys</title>
+  <link rel="stylesheet" href="dashboard.css">
+  <script defer src="data/catalog.js"></script>
+  <script defer src="data/last-check.js"></script>
+  <script defer src="dashboard.js"></script>
+</head>
+<body>
+  <a class="skip" href="#explorer">Skip to charts</a>
+  <header class="masthead">
+    <div class="frame mast-inner">
+      <span class="brand"><span class="brandmark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Manufacturing surveys</span>
+      <span class="preview">MCMC preview</span>
+    </div>
+  </header>
+  <main class="frame">
+    <div class="intro">
+      <div><h1>Regional demand &amp; supply</h1>
+        <p>Monthly estimates from five Federal Reserve district manufacturing surveys.</p>
+      </div>
+      <label class="select-label snapshot-label" for="snapshot">Data snapshot
+        <select id="snapshot" disabled><option>Loading…</option></select>
+      </label>
+    </div>
+    <div id="tabs" class="tabs" role="tablist" aria-label="Dashboard view">
+      <button role="tab" id="factors-tab" aria-controls="explorer" aria-selected="true" data-tab="factors">Factor histories</button>
+      <button role="tab" id="contributions-tab" aria-controls="explorer" aria-selected="false" tabindex="-1" data-tab="contributions">Survey contributions</button>
+    </div>
+    <noscript>Enable JavaScript to explore the estimates.</noscript>
+    <p role="status" id="status">Loading snapshot…</p>
+    <div id="content" hidden>
+      <div class="layout">
+        <section id="explorer" class="card explorer" role="tabpanel" aria-labelledby="factors-tab" tabindex="-1">
+          <div class="filter-area">
+            <fieldset id="factor-filters">
+              <legend>Districts</legend>
+              <div class="chips" id="district-chips"></div>
+            </fieldset>
+            <div id="contribution-filters" class="selects" hidden>
+              <label class="select-label" for="district">District<select id="district"></select></label>
+              <label class="select-label" for="question">Survey question<select id="question"></select></label>
+            </div>
+          </div>
+          <div class="plot-area">
+            <div class="plot-tools">
+              <span id="period"></span>
+              <div id="ranges" class="segments" role="group" aria-label="Chart date range">
+                <button data-years="2" aria-pressed="false">2 years</button>
+                <button data-years="5" aria-pressed="true">5 years</button>
+                <button data-years="all" aria-pressed="false">Full history</button>
+              </div>
+            </div>
+            <div id="plots"></div>
+            <p id="chart-note" class="chart-note"></p>
+          </div>
+        </section>
+        <aside>
+          <section class="card readings">
+            <h2>Monthly readings</h2>
+            <label for="read-month" class="reading-label">Observation month</label>
+            <input type="month" id="read-month" aria-describedby="read-unit">
+            <p id="read-unit" class="unit"></p>
+            <div id="reading-table"></div>
+            <p id="intervals" class="unit" hidden></p>
+            <p id="coverage" class="coverage"></p>
+          </section>
+          <section class="update">
+            <h2>Snapshot update</h2>
+            <p id="update-date" class="update-date"></p>
+            <p id="report"></p>
+            <details id="report-details" hidden><summary>District changes</summary><ul id="report-lines"></ul></details>
+            <section id="latest-check" hidden aria-labelledby="check-heading">
+              <h3 id="check-heading">Latest source check</h3>
+              <time id="check-time"></time>
+              <p id="check-summary"></p>
+              <details id="check-details"><summary>Check by district</summary><ul id="check-results"></ul></details>
+            </section>
+          </section>
+        </aside>
+      </div>
+      <details class="sources">
+        <summary>Survey sources &amp; model details</summary>
+        <p>Each district has its own dynamic factor model. The factors measure demand and supply conditions in standard deviations of a monthly shock. The first twelve months initialize the model. Shading in a single-district factor chart spans the 5th to 95th posterior percentiles.</p>
+        <p>The paper targets a maximum split R̂ below 1.05 and a minimum bulk effective sample size above 200. The table gives both diagnostics for each district.</p>
+        <div class="source-table"><table><thead><tr><th>District</th><th>Data through</th><th>Input history</th><th>MCMC diagnostics</th></tr></thead><tbody id="source-body"></tbody></table></div>
+      </details>
+      <div id="keyboard-readout" class="visually-hidden" role="status"></div>
+    </div>
+  </main>
+</body>
+</html>
