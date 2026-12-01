@@ -3,6 +3,8 @@ Dashboard for MBOS
 
 Explore monthly demand and supply estimates from five regional Federal Reserve manufacturing surveys. Choose a snapshot to see estimates fitted to that vintage’s data. The contribution bars show how much each factor contributed to a given survey question. The October and November 2026 snapshots use preview MCMC estimates. Each district’s model details report its diagnostics.
 
+The [live dashboard](https://mcmcs.github.io/policy_bos_dashboard/) opens on **Common**, the period with factor estimates for all five districts. Choose **Full history** for the longer record of a selected district.
+
 To open the dashboard offline, download the whole repository and open `index.html` in a browser. Keep the `data/` folder, `dashboard.js`, and `dashboard.css` alongside it.
 
 ## Updating the dashboard

@@ -74,7 +74,8 @@ function option(value, label) {
 
 // %% Snapshot and filter controls
 let snapshot, request = 0, tab = "factors", district = "phl_mfg", question = "shipments";
-let years = 5, wantedMonth = null, currentMonth = null, first, last;
+const rangeByTab = {factors: "common", contributions: "5"};
+let wantedMonth = null, currentMonth = null, first, last;
 let selected = new Set(), plots = [];
 const ids = () => Object.keys(snapshot.districts);
 const selectedIds = () => ids().filter(id => selected.has(id));
@@ -178,7 +179,15 @@ function chooseTab(name) {
   $("explorer").setAttribute("aria-labelledby", name + "-tab");
   $("factor-filters").hidden = !isFactor();
   $("contribution-filters").hidden = isFactor();
+  updateRangeButtons();
   updateAll();
+}
+
+function updateRangeButtons() {
+  for (const button of document.querySelectorAll("[data-range]")) {
+    button.hidden = button.dataset.range === "common" && !isFactor();
+    button.setAttribute("aria-pressed", String(button.dataset.range === rangeByTab[tab]));
+  }
 }
 
 function showStatus(message) {
@@ -253,6 +262,19 @@ function series(id, values, label, color, extra = {}) {
 function getValue(s, month) {
   return s.values[month - s.start];
 }
+function chartWindow(active, range) {
+  if (!active.length) return null;
+  // Verified factor histories have one estimate per month after initialization.
+  const common = range === "common";
+  const histories = (common ? ids() : active).map(id => factors(id).dates);
+  const starts = histories.map(dates => monthIndex(dates[0]));
+  const ends = histories.map(dates => monthIndex(dates.at(-1)));
+  let start = common ? Math.max(...starts) : Math.min(...starts);
+  const end = common ? Math.min(...ends) : Math.max(...ends);
+  if (range === "2" || range === "5") start = Math.max(start, end - Number(range) * 12 + 1);
+  return start <= end ? [start, end] : null;
+}
+
 function renderPlots() {
   plots = [];
   $("plots").replaceChildren();
@@ -268,8 +290,11 @@ function renderPlots() {
     return districtNames + " through " + monthName(monthIndex(through)) + ".";
   }).join(" ");
   $("intervals").hidden = true;
-  if (!active.length) {
-    $("plots").append(node("p", "Select a district to see its estimates.", "empty"));
+  const period = chartWindow(active, rangeByTab[tab]);
+  if (!period) {
+    const message = active.length ? "The five districts have no months in common in this snapshot." :
+      "Select a district to see its estimates.";
+    $("plots").append(node("p", message, "empty"));
     $("period").textContent = "";
     $("chart-note").textContent = "";
     $("reading-table").replaceChildren();
@@ -278,9 +303,7 @@ function renderPlots() {
     $("read-month").disabled = true;
     return;
   }
-  const tmin = Math.min(...active.map(id => monthIndex(factors(id).dates[0])));
-  last = Math.max(...active.map(id => monthIndex(factors(id).dates.at(-1))));
-  first = years === "all" ? tmin : Math.max(tmin, last - 12 * years + 1);
+  [first, last] = period;
   currentMonth = Math.max(first, Math.min(last, wantedMonth ?? last));
   $("period").textContent = monthName(first) + " – " + monthName(last);
   $("read-month").disabled = false;
@@ -295,9 +318,11 @@ function renderPlots() {
       });
       addPlot(metric === "demand" ? "Demand factor" : "Supply factor", factorUnit, seriesList);
     }
-    $("chart-note").textContent = active.length === 1 ?
+    const factorNote = active.length === 1 ?
       "Line shows the posterior mean. Shading shows the pointwise 90% credible band." :
       "Lines show posterior means. Select one district to see its 90% credible band.";
+    $("chart-note").textContent = (rangeByTab.factors === "common" ?
+      "All five districts have estimates throughout this period. " : "") + factorNote;
     $("read-unit").textContent = factorUnit;
   } else {
     const c = componentData()[question];
@@ -460,9 +485,9 @@ function draw(plot) {
     ctx.fillStyle = "#4b6068";
     ctx.fillText(String(Number(v.toFixed(3))).replace("-", "−"), left - 7, y(v));
   }
-  const numTicks = width < 420 ? 3 : 5;
+  const numTicks = Math.min(last - first + 1, width < 420 ? 3 : 5);
   for (let t = 0; t < numTicks; t++) {
-    const month = first + Math.round((last - first) * t / (numTicks - 1));
+    const month = first + Math.round((last - first) * t / Math.max(1, numTicks - 1));
     const label = (last - first > 12 * 9) ? String(Math.floor(month / 12)) : monthName(month);
     ctx.textAlign = t === 0 ? "left" : t === numTicks - 1 ? "right" : "center";
     ctx.fillText(label, x(month), bottom + 16);
@@ -543,9 +568,9 @@ if (!catalog?.snapshots?.length) {
   });
   $("district").addEventListener("change", event => {district = event.target.value; updateAll();});
   $("question").addEventListener("change", event => {question = event.target.value; renderPlots();});
-  document.querySelectorAll("[data-years]").forEach(button => button.addEventListener("click", () => {
-    years = button.dataset.years === "all" ? "all" : Number(button.dataset.years);
-    document.querySelectorAll("[data-years]").forEach(b => b.setAttribute("aria-pressed", String(b === button)));
+  document.querySelectorAll("[data-range]").forEach(button => button.addEventListener("click", () => {
+    rangeByTab[tab] = button.dataset.range;
+    updateRangeButtons();
     renderPlots();
   }));
   $("read-month").addEventListener("change", event => {
